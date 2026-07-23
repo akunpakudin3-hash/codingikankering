@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutorial Arduino - Pengering Ikan Pintar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f0fdf4; /* Hijau sangat muda */
+        }
+        .step-card {
+            transition: all 0.3s ease;
+        }
+        .step-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        pre {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            overflow-x: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .code-box {
+            position: relative;
+        }
+        .syntax-comment { color: #9ca3af; font-style: italic; } 
+        .syntax-keyword { color: #f472b6; } 
+        .syntax-func { color: #60a5fa; } 
+        .syntax-string { color: #a3e635; } 
+        .syntax-number { color: #fb923c; } 
+        
+        /* Animasi Transisi Halaman */
+        .page-content {
+            display: none;
+            animation: fadeIn 0.5s ease forwards;
+        }
+        .page-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Styling Stepper Indicator */
+        .step-indicator {
+            transition: all 0.3s ease;
+        }
+        .step-active {
+            background-color: #059669; /* emerald-600 */
+            color: white;
+            border-color: #059669;
+        }
+        .step-completed {
+            background-color: #d1fae5; /* emerald-100 */
+            color: #059669;
+            border-color: #059669;
+        }
+        .step-pending {
+            background-color: white;
+            color: #94a3b8; /* slate-400 */
+            border-color: #cbd5e1; /* slate-300 */
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-green-200 flex flex-col min-h-screen">
+
+    <header class="bg-emerald-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-3">
+            <div class="bg-white p-2 rounded-full text-emerald-600 shadow-sm">
+                <i class="fas fa-fish text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-black tracking-tight">Pengering Ikan Pintar</h1>
+                <p class="text-emerald-100 text-xs md:text-sm font-medium">Modul Interaktif Arduino - SMP Kelas 8</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-6 flex-grow w-full">
+        
+        <div class="mb-8">
+            <div class="flex items-center justify-between relative relative">
+                <div class="absolute left-0 top-1/2 transform -translate-y-1/2 w-full h-1 bg-slate-200 -z-10"></div>
+                <div class="absolute left-0 top-1/2 transform -translate-y-1/2 h-1 bg-emerald-500 -z-10 transition-all duration-500" id="progress-line" style="width: 0%;"></div>
+                
+                <!-- Step 1 -->
+                <div class="flex flex-col items-center relative z-10 bg-[#f0fdf4] px-1" onclick="jumpToPage(1)" style="cursor: pointer;">
+                    <div id="step-icon-1" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold step-active step-indicator">1</div>
+                    <span class="text-xs font-bold mt-2 text-emerald-700 hidden md:block">Persiapan</span>
+                </div>
+                <!-- Step 2 -->
+                <div class="flex flex-col items-center relative z-10 bg-[#f0fdf4] px-1" onclick="jumpToPage(2)" style="cursor: pointer;">
+                    <div id="step-icon-2" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold step-pending step-indicator">2</div>
+                    <span class="text-xs font-bold mt-2 text-slate-500 hidden md:block" id="step-text-2">Bedah 1</span>
+                </div>
+                <!-- Step 3 -->
+                <div class="flex flex-col items-center relative z-10 bg-[#f0fdf4] px-1" onclick="jumpToPage(3)" style="cursor: pointer;">
+                    <div id="step-icon-3" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold step-pending step-indicator">3</div>
+                    <span class="text-xs font-bold mt-2 text-slate-500 hidden md:block" id="step-text-3">Bedah 2</span>
+                </div>
+                <!-- Step 4 -->
+                <div class="flex flex-col items-center relative z-10 bg-[#f0fdf4] px-1" onclick="jumpToPage(4)" style="cursor: pointer;">
+                    <div id="step-icon-4" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold step-pending step-indicator">4</div>
+                    <span class="text-xs font-bold mt-2 text-slate-500 hidden md:block" id="step-text-4">Upload</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- ============================================== -->
+        <div id="page-1" class="page-content active">
+            <!-- Intro -->
+            <section class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 mb-8 text-center">
+                <h2 class="text-2xl font-bold text-emerald-800 mb-3">Halo, Inovator Muda! 👋</h2>
+                <p class="text-slate-600 leading-relaxed max-w-2xl mx-auto">
+                    Hari ini kita akan membuat program untuk sebuah mesin <strong>Pengering Ikan Bertenaga Surya Hibrida</strong>. 
+                    Mesin ini punya "otak" bernama Arduino. Kita akan memprogram otak ini agar bisa membaca suhu cuaca!
+                </p>
+            </section>
+
+            <!-- Persiapan -->
+            <section class="mb-8">
+                <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fas fa-tools text-emerald-500"></i> Alat yang Perlu Disiapkan
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 flex items-center gap-3">
+                        <i class="fas fa-laptop-code text-2xl text-blue-500"></i>
+                        <div>
+                            <h4 class="font-bold text-sm text-blue-900">Arduino IDE</h4>
+                            <p class="text-xs text-blue-700">Aplikasi di komputer untuk menulis kode.</p>
+                        </div>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-xl border border-amber-100 flex items-center gap-3">
+                        <i class="fas fa-microchip text-2xl text-amber-500"></i>
+                        <div>
+                            <h4 class="font-bold text-sm text-amber-900">Papan Arduino</h4>
+                            <p class="text-xs text-amber-700">Otak utama robot kita (Uno / Nano).</p>
+                        </div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-xl border border-purple-100 flex items-center gap-3">
+                        <i class="fas fa-usb text-2xl text-purple-500"></i>
+                        <div>
+                            <h4 class="font-bold text-sm text-purple-900">Kabel USB</h4>
+                            <p class="text-xs text-purple-700">Menyambungkan otak ke komputer.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Cara Install Arduino IDE -->
+            <section class="bg-indigo-50 rounded-2xl shadow-sm border border-indigo-100 p-6">
+                <h2 class="text-xl font-bold text-indigo-900 mb-4 flex items-center gap-2">
+                    <i class="fas fa-download text-indigo-500"></i> Langkah 0: Pasang Aplikasi
+                </h2>
+                <p class="text-sm text-slate-600 mb-5">Sebelum mulai membuat kode, kita butuh aplikasinya dulu di komputer:</p>
+                
+                <div class="space-y-4">
+                    <div class="bg-white p-4 rounded-xl border border-indigo-100 flex gap-4 items-start shadow-sm">
+                        <div class="bg-indigo-500 text-white w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center font-bold">A</div>
+                        <div>
+                            <h4 class="font-bold text-indigo-800">Download Aplikasinya</h4>
+                            <p class="text-sm text-slate-600 mt-1">Buka web resmi: <a href="https://www.arduino.cc/en/software" target="_blank" class="text-blue-600 hover:underline font-bold">arduino.cc/en/software</a>, pilih <strong>Windows Win 10 and newer</strong> lalu klik <em>"Just Download"</em>.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-indigo-100 flex gap-4 items-start shadow-sm">
+                        <div class="bg-indigo-500 text-white w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center font-bold">B</div>
+                        <div>
+                            <h4 class="font-bold text-indigo-800">Install di Komputer</h4>
+                            <p class="text-sm text-slate-600 mt-1">Buka file-nya, klik <strong>I Agree</strong> > <strong>Next</strong> > <strong>Install</strong>. <br><span class="inline-block mt-2 text-amber-700 bg-amber-50 px-2 py-1 rounded text-xs font-semibold border border-amber-200"><i class="fas fa-exclamation-triangle"></i> PENTING: Jika muncul peringatan izin install "Driver", WAJIB klik <strong>Install / Yes</strong>.</span></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- ============================================== -->
+        <div id="page-2" class="page-content">
+            <h2 class="text-2xl font-black text-slate-800 mb-6 text-center border-b-2 border-emerald-200 pb-2">Membedah Kode (Bagian 1) 🕵️‍♂️</h2>
+            <div class="space-y-6">
+                
+                <!-- Bagian 1 -->
+                <div class="step-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-800 px-6 py-3 border-b border-slate-700 flex items-center gap-3">
+                        <span class="bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">1</span>
+                        <h3 class="text-lg font-bold text-white">Buku Panduan & Kenalan Pin</h3>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-slate-600 mb-4 text-sm">
+                            Ibarat bahasa baru, Arduino butuh "Kamus" (Library) agar mengerti cara ngobrol dengan Layar LCD dan Sensor Suhu. Lalu kita kenalkan kabelnya dicolok ke pin nomor berapa.
+                        </p>
+                        <div class="code-box">
+<pre><code><span class="syntax-comment">// --- BACA BUKU KAMUS (LIBRARY) ---</span>
+<span class="syntax-keyword">#include</span> &lt;Wire.h&gt; 
+<span class="syntax-keyword">#include</span> &lt;LiquidCrystal_I2C.h&gt; <span class="syntax-comment">// Kamus Layar LCD</span>
+<span class="syntax-keyword">#include</span> &lt;DHT.h&gt;               <span class="syntax-comment">// Kamus Sensor Suhu</span>
+
+<span class="syntax-comment">// --- KENALAN KABEL (PIN) ---</span>
+<span class="syntax-keyword">#define</span> DHTPIN 2          <span class="syntax-comment">// Sensor di pin 2</span>
+<span class="syntax-keyword">#define</span> PIN_KIPAS_SIRKULASI 7  <span class="syntax-comment">// Kipas pengaduk di pin 7</span>
+<span class="syntax-keyword">#define</span> PIN_KIPAS_EXHAUST 8    <span class="syntax-comment">// Kipas pembuang di pin 8</span>
+<span class="syntax-keyword">#define</span> PIN_HEATER 9           <span class="syntax-comment">// Pemanas di pin 9</span></code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bagian 2 -->
+                <div class="step-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-800 px-6 py-3 border-b border-slate-700 flex items-center gap-3">
+                        <span class="bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">2</span>
+                        <h3 class="text-lg font-bold text-white">Aturan Suhu (Rahasia Resep)</h3>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-slate-600 mb-4 text-sm">
+                            Supaya ikan kering sempurna (tidak basah, tidak gosong), kita buat aturan mainnya.
+                        </p>
+                        <div class="code-box">
+<pre><code><span class="syntax-comment">// --- BIKIN ATURAN SUHU ---</span>
+<span class="syntax-keyword">const float</span> SUHU_MAKSIMAL = <span class="syntax-number">55.0</span>; <span class="syntax-comment">// Lebih dari ini, bisa gosong!</span>
+<span class="syntax-keyword">const float</span> SUHU_IDEAL = <span class="syntax-number">45.0</span>;    <span class="syntax-comment">// Paling enak buat ngeringin.</span>
+<span class="syntax-keyword">const float</span> SUHU_MINIMAL = <span class="syntax-number">35.0</span>;  <span class="syntax-comment">// Di bawah ini, terlalu dingin!</span></code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bagian 3 -->
+                <div class="step-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-800 px-6 py-3 border-b border-slate-700 flex items-center gap-3">
+                        <span class="bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">3</span>
+                        <h3 class="text-lg font-bold text-white">SETUP (Persiapan Mesin Nyala)</h3>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-slate-600 mb-4 text-sm">
+                            Blok <code>setup()</code> <strong>hanya jalan 1 kali</strong> saat mesin baru dicolok listrik. Kita pakai untuk mematikan semua alat agar aman sebelum mulai.
+                        </p>
+                        <div class="code-box">
+<pre><code><span class="syntax-keyword">void</span> <span class="syntax-func">setup</span>() {
+  <span class="syntax-comment">// Kasih tahu tugas pin sebagai OUTPUT (mengeluarkan perintah)</span>
+  <span class="syntax-func">pinMode</span>(PIN_KIPAS_SIRKULASI, OUTPUT);
+  <span class="syntax-func">pinMode</span>(PIN_KIPAS_EXHAUST, OUTPUT);
+  
+  <span class="syntax-comment">// MATIKAN alat dulu (Perintah HIGH biasanya berarti MATI di modul Relay)</span>
+  <span class="syntax-func">digitalWrite</span>(PIN_KIPAS_SIRKULASI, HIGH); 
+  <span class="syntax-func">digitalWrite</span>(PIN_KIPAS_EXHAUST, HIGH);
+  <span class="syntax-comment">// ... (lanjut nyalakan LCD) ...</span>
+}</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- ============================================== -->
+        <div id="page-3" class="page-content">
+            <h2 class="text-2xl font-black text-slate-800 mb-6 text-center border-b-2 border-emerald-200 pb-2">Logika Berpikir Robot 🧠</h2>
+            <div class="space-y-6">
+
+                <!-- Bagian 4 -->
+                <div class="step-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-800 px-6 py-3 border-b border-slate-700 flex items-center gap-3">
+                        <span class="bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">4</span>
+                        <h3 class="text-lg font-bold text-white">LOOP (Berpikir Tanpa Henti)</h3>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-slate-600 mb-4 text-sm">
+                            Kode dalam <code>loop()</code> akan <strong>diulang terus menerus</strong>. Di sini robot mengecek cuaca (sensor suhu).
+                        </p>
+                        <div class="code-box">
+<pre><code><span class="syntax-keyword">void</span> <span class="syntax-func">loop</span>() {
+  <span class="syntax-func">delay</span>(<span class="syntax-number">2000</span>); <span class="syntax-comment">// Nafas 2 detik</span>
+
+  <span class="syntax-comment">// Minta nilai Suhu (t) dan Kelembaban (h)</span>
+  <span class="syntax-keyword">float</span> h = dht.<span class="syntax-func">readHumidity</span>();
+  <span class="syntax-keyword">float</span> t = dht.<span class="syntax-func">readTemperature</span>();
+
+  <span class="syntax-comment">// ... (Tampilkan ke layar LCD) ...</span></code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bagian 5 -->
+                <div class="step-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden border-l-4 border-l-amber-500">
+                    <div class="bg-amber-50 px-6 py-4 border-b border-amber-100 flex items-center gap-3">
+                        <span class="bg-amber-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">5</span>
+                        <h3 class="text-lg font-bold text-amber-900">Keputusan Robot (Jika... Maka...)</h3>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <p class="text-slate-700 text-sm">Ini adalah otak aslinya. Mirip manusia berpikir: <em>"Jika hari hujan, maka bawa payung."</em></p>
+                        
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                            <h4 class="font-bold text-blue-800 text-sm mb-1">🥶 Terlalu Dingin</h4>
+                            <p class="text-xs text-blue-700 mb-2">Jika suhu (t) < 35°C, ikan terancam busuk! Nyalakan pemanas (Heater).</p>
+                            <pre style="margin:0;"><code class="text-xs"><span class="syntax-keyword">if</span> (t &lt; SUHU_MINIMAL) { 
+  <span class="syntax-func">digitalWrite</span>(PIN_HEATER, LOW); <span class="syntax-comment">// Heater NYALA!</span>
+}</code></pre>
+                        </div>
+
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                            <h4 class="font-bold text-green-800 text-sm mb-1">😎 Matahari Pas (Normal)</h4>
+                            <p class="text-xs text-green-700 mb-2">Pemanas dimatikan (hemat listrik), hanya kipas sirkulasi yang nyala.</p>
+                            <pre style="margin:0;"><code class="text-xs"><span class="syntax-keyword">else</span> { 
+  <span class="syntax-func">digitalWrite</span>(PIN_HEATER, HIGH); <span class="syntax-comment">// Heater MATI!</span>
+  <span class="syntax-comment">// nyalakan kipas sirkulasi...</span>
+}</code></pre>
+                        </div>
+
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-100">
+                            <h4 class="font-bold text-red-800 text-sm mb-1">🥵 Terlalu Panas!</h4>
+                            <p class="text-xs text-red-700 mb-2">Jika suhu melewati 55°C, bahaya gosong! Buka kipas pembuang udara (Exhaust).</p>
+                            <pre style="margin:0;"><code class="text-xs"><span class="syntax-keyword">if</span> (t &gt;= SUHU_MAKSIMAL) { 
+  <span class="syntax-func">digitalWrite</span>(PIN_KIPAS_EXHAUST, LOW); <span class="syntax-comment">// Buang udara panas!</span>
+}</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- ============================================== -->
+        <div id="page-4" class="page-content">
+            <h2 class="text-2xl font-black text-slate-800 mb-6 text-center border-b-2 border-emerald-200 pb-2">Misi Terakhir! 🏁</h2>
+            
+            <section class="bg-slate-800 rounded-2xl shadow-xl overflow-hidden mb-8">
+                <div class="bg-slate-900 px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4 border-b border-slate-700">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fas fa-file-code text-emerald-400"></i> Kode Siap Pakai
+                    </h3>
+                    <button onclick="copyCode()" class="bg-emerald-500 hover:bg-emerald-600 w-full md:w-auto text-white px-4 py-2 rounded-lg font-bold text-sm transition-colors copy-main-btn flex items-center justify-center gap-2">
+                        <i class="far fa-copy"></i> Copy Kode
+                    </button>
+                </div>
+                <div class="p-4 md:p-6">
+                    <p class="text-slate-300 text-sm mb-3">Klik tombol <strong>Copy</strong> di atas, lalu <em>Paste</em> ke aplikasi Arduino-mu (hapus dulu tulisan bawaan di aplikasi ya).</p>
+                    <div class="code-box">
+<pre id="code-content" style="background-color:#0f172a; padding:1rem; font-size:12px;"><code><span class="syntax-comment">// KODE FULL TELAH DISEDIAKAN DI DALAM TOMBOL COPY</span>
+<span class="syntax-comment">// Pastikan Library DHT dan LiquidCrystal_I2C sudah terinstall!</span>
+<span class="syntax-keyword">void</span> <span class="syntax-func">setup</span>() {
+  <span class="syntax-comment">// ...</span>
+}
+<span class="syntax-keyword">void</span> <span class="syntax-func">loop</span>() {
+  <span class="syntax-comment">// ...</span>
+}</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-2xl p-6 border-2 border-emerald-200 mb-6">
+                <h3 class="text-xl font-bold text-slate-800 mb-6 text-center">Cara Memasukkan ke Otak Mesin</h3>
+                <div class="flex flex-col md:flex-row gap-6">
+                    <div class="flex-1 text-center">
+                        <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xl mx-auto mb-3">
+                            <i class="fas fa-plug"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-700 text-sm">1. Colok Kabel</h4>
+                        <p class="text-xs text-slate-500 mt-1">Sambungkan Arduino ke laptop. Di menu <strong>Tools > Port</strong>, centang port yang muncul (misal COM3).</p>
+                    </div>
+                    <div class="hidden md:block w-px bg-slate-200"></div>
+                    <div class="flex-1 text-center">
+                        <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-xl mx-auto mb-3">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-700 text-sm">2. Verify (Cek)</h4>
+                        <p class="text-xs text-slate-500 mt-1">Klik tombol <i class="fas fa-check"></i> di pojok kiri atas aplikasi. Ini untuk ngecek apa ada salah ketik.</p>
+                    </div>
+                    <div class="hidden md:block w-px bg-slate-200"></div>
+                    <div class="flex-1 text-center">
+                        <div class="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xl mx-auto mb-3">
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-700 text-sm">3. Upload!</h4>
+                        <p class="text-xs text-slate-500 mt-1">Klik tombol <i class="fas fa-arrow-right"></i>. Tunggu tulisan putih di bawah bilang <strong>"Done uploading"</strong>.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 sticky bottom-0 z-40 p-4">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <button id="btn-prev" onclick="navigate(-1)" class="px-5 py-2.5 rounded-lg font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-2 opacity-0 pointer-events-none">
+                <i class="fas fa-chevron-left"></i> Sebelumnya
+            </button>
+            <div id="page-counter" class="text-sm font-bold text-slate-400">1 / 4</div>
+            <button id="btn-next" onclick="navigate(1)" class="px-5 py-2.5 rounded-lg font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-md shadow-emerald-200 flex items-center gap-2">
+                Selanjutnya <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        let currentPage = 1;
+        const totalPages = 4;
+
+        function updateUI() {
+            // Sembunyikan semua halaman
+            document.querySelectorAll('.page-content').forEach(el => el.classList.remove('active'));
+            // Tampilkan halaman saat ini
+            document.getElementById(`page-${currentPage}`).classList.add('active');
+
+            // Atur tombol Prev
+            const btnPrev = document.getElementById('btn-prev');
+            if (currentPage === 1) {
+                btnPrev.style.opacity = '0';
+                btnPrev.style.pointerEvents = 'none';
+            } else {
+                btnPrev.style.opacity = '1';
+                btnPrev.style.pointerEvents = 'auto';
+            }
+
+            // Atur tombol Next
+            const btnNext = document.getElementById('btn-next');
+            if (currentPage === totalPages) {
+                btnNext.innerHTML = 'Selesai <i class="fas fa-flag-checkered"></i>';
+                btnNext.classList.replace('bg-emerald-600', 'bg-blue-600');
+                btnNext.classList.replace('hover:bg-emerald-700', 'hover:bg-blue-700');
+                btnNext.setAttribute('onclick', 'alert("Selamat berkreasi Inovator Muda! 🚀")');
+            } else {
+                btnNext.innerHTML = 'Selanjutnya <i class="fas fa-chevron-right"></i>';
+                btnNext.classList.replace('bg-blue-600', 'bg-emerald-600');
+                btnNext.classList.replace('hover:bg-blue-700', 'hover:bg-emerald-700');
+                btnNext.setAttribute('onclick', 'navigate(1)');
+            }
+
+            // Update Counter Text
+            document.getElementById('page-counter').innerText = `${currentPage} / ${totalPages}`;
+
+            // Update Progress Bar & Stepper
+            const progressPercent = ((currentPage - 1) / (totalPages - 1)) * 100;
+            document.getElementById('progress-line').style.width = `${progressPercent}%`;
+
+            for (let i = 1; i <= totalPages; i++) {
+                const icon = document.getElementById(`step-icon-${i}`);
+                const text = document.getElementById(`step-text-${i}`);
+                
+                // Reset Classes
+                icon.className = "w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold step-indicator";
+                
+                if (i < currentPage) {
+                    // Selesai dilewati
+                    icon.classList.add('step-completed');
+                    icon.innerHTML = '<i class="fas fa-check"></i>';
+                    if(text) text.className = "text-xs font-bold mt-2 text-emerald-600 hidden md:block";
+                } else if (i === currentPage) {
+                    // Sedang aktif
+                    icon.classList.add('step-active');
+                    icon.innerHTML = i;
+                    if(text) text.className = "text-xs font-bold mt-2 text-emerald-700 hidden md:block";
+                } else {
+                    // Belum dilewati
+                    icon.classList.add('step-pending');
+                    icon.innerHTML = i;
+                    if(text) text.className = "text-xs font-bold mt-2 text-slate-500 hidden md:block";
+                }
+            }
+
+            // Scroll ke atas dengan mulus saat ganti halaman
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navigate(direction) {
+            currentPage += direction;
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            updateUI();
+        }
+
+        function jumpToPage(page) {
+            currentPage = page;
+            updateUI();
+        }
+
+        function copyCode() {
+            const codeRaw = `#include <Wire.h> 
+#include <LiquidCrystal_I2C.h>
+#include <DHT.h>
+
+#define DHTPIN 2          
+#define DHTTYPE DHT22     
+
+#define PIN_KIPAS_SIRKULASI 7 
+#define PIN_KIPAS_EXHAUST 8   
+#define PIN_HEATER 9          
+
+DHT dht(DHTPIN, DHTTYPE);
+LiquidCrystal_I2C lcd(0x27, 16, 2); 
+
+const float SUHU_MAKSIMAL = 55.0; 
+const float SUHU_IDEAL = 45.0;    
+const float SUHU_MINIMAL = 35.0;  
+
+void setup() {
+  Serial.begin(9600);
+  
+  pinMode(PIN_KIPAS_SIRKULASI, OUTPUT);
+  pinMode(PIN_KIPAS_EXHAUST, OUTPUT);
+  pinMode(PIN_HEATER, OUTPUT);
+  
+  digitalWrite(PIN_KIPAS_SIRKULASI, HIGH); 
+  digitalWrite(PIN_KIPAS_EXHAUST, HIGH);
+  digitalWrite(PIN_HEATER, HIGH);
+
+  lcd.init();
+  lcd.backlight();
+  dht.begin();
+
+  lcd.setCursor(0, 0);
+  lcd.print("Hybrid Solar");
+  lcd.setCursor(0, 1);
+  lcd.print("Dryer System");
+  delay(3000);
+  lcd.clear();
+}
+
+void loop() {
+  delay(2000); 
+
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+
+  if (isnan(h) || isnan(t)) {
+    lcd.setCursor(0, 0);
+    lcd.print("Error Sensor!");
+    return;
+  }
+
+  lcd.setCursor(0, 0);
+  lcd.print("T:"); lcd.print(t, 1); lcd.print("C ");
+  lcd.print("H:"); lcd.print(h, 0); lcd.print("%");
+  
+  lcd.setCursor(0, 1); 
+
+  // 1. Logika Heater
+  if (t < SUHU_MINIMAL) { 
+    digitalWrite(PIN_HEATER, LOW);             
+    digitalWrite(PIN_KIPAS_SIRKULASI, LOW);    
+    lcd.print("HTR:ON  SIRK:ON ");
+  } 
+  else {
+    digitalWrite(PIN_HEATER, HIGH);            
+    
+    // 2. Logika Kipas Sirkulasi
+    if (t >= SUHU_MINIMAL && t < SUHU_MAKSIMAL) {
+      digitalWrite(PIN_KIPAS_SIRKULASI, LOW);  
+      lcd.print("HTR:OFF SIRK:ON ");
+    } 
+    else {
+      digitalWrite(PIN_KIPAS_SIRKULASI, LOW); 
+      lcd.print("HTR:OFF SIRK:ON ");
+    }
+  }
+
+  // 3. Logika Exhaust
+  if (t >= SUHU_MAKSIMAL || h > 75.0) { 
+    digitalWrite(PIN_KIPAS_EXHAUST, LOW); 
+  } else {
+    digitalWrite(PIN_KIPAS_EXHAUST, HIGH); 
+  }
+}`;
+            
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = codeRaw;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            
+            try {
+                document.execCommand('copy');
+                const btn = document.querySelector('.copy-main-btn');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> Berhasil Disalin!';
+                btn.classList.replace('bg-emerald-500', 'bg-slate-700');
+                btn.classList.replace('hover:bg-emerald-600', 'hover:bg-slate-800');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.replace('bg-slate-700', 'bg-emerald-500');
+                    btn.classList.replace('hover:bg-slate-800', 'hover:bg-emerald-600');
+                }, 3000);
+            } catch (err) {
+                alert('Gagal menyalin. Silakan block kode manual dan copy.');
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        // Inisialisasi tampilan pertama kali
+        updateUI();
+    </script>
+</body>
+</html>
